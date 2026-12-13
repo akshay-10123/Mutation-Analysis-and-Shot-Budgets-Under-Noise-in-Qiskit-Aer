@@ -18,14 +18,21 @@ from analysis.result_analyzer import (
 )
 from analysis.statistical_tests import (
     STATISTICAL_ASSUMPTIONS,
+    SUPPORTED_CORRECTION_METHODS,
     HypothesisTestSummary,
+    MultipleTestingResult,
+    apply_multiple_testing_correction,
     compare_counts_statistically,
+    validate_test_assumptions,
 )
 
 __all__ = [
     "ClassificationMetrics",
     "HypothesisTestSummary",
+    "MultipleTestingResult",
     "STATISTICAL_ASSUMPTIONS",
+    "SUPPORTED_CORRECTION_METHODS",
+    "apply_multiple_testing_correction",
     "compare_counts_statistically",
     "compute_classification_metrics",
     "export_dataframe_csv",
@@ -38,5 +45,6 @@ __all__ = [
     "summarize_noise_dataframe",
     "summarize_shot_dataframe",
     "total_variation_distance",
+    "validate_test_assumptions",
     "wilson_confidence_interval",
 ]

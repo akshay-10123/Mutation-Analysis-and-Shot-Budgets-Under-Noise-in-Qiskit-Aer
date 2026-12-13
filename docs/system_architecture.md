@@ -50,3 +50,12 @@ The **Quantum Testing Framework** is a modular Python and Qiskit Aer research pl
 - **`database/`**: Manages SQLite persistence (`db_manager.py`) with unique `experiment_id` enforcement (`DuplicateExperimentError` / idempotent skip), querying, side-by-side comparison, and CSV history export.
 - **`experiments/` & `main.py`**: Independently runnable CLI scripts and a unified pipeline runner supporting `quick` and `full` research modes.
 - **`dashboard/`**: Multi-page Streamlit application backed directly by real Qiskit Aer executions and SQLite records.
+
+## 3. Upgraded Research Subsystems
+
+- **`benchmarks/`**: `bugs4q/` (20 curated `Z-928/Bugs4Q` pairs + reproduction runner), `student_programs/` (10 independent algorithms with full I/O specs), `compatibility_checker.py` (static legacy Qiskit AST/regex analyzer), `benchmark_loader.py`, and `benchmark_metadata.csv`.
+- **`mutation_testing/muskit_adapter.py` & `muskit_comparison.py`**: Modern Qiskit `2.x` adapter for `Simula-COMPLEX/muskit` (`Add`, `Remove`, `Replace`) and compatibility assessment.
+- **`test_generation/coverage/`**: Native Python/SciPy Quito-style `input_coverage.py`, `output_coverage.py`, `input_output_coverage.py`, and `coverage_analyzer.py`.
+- **`ml_noise_filter/`**: `feature_extractor.py`, `dataset_generator.py`, `noise_classifier.py`, `model_trainer.py`, `noise_filter.py`, and `model_evaluator.py`.
+- **`reproducibility/`**: `environment_manager.py` (including isolated historical `qiskit_0_45` venv management), `version_registry.yaml`, `experiment_manifest.py`, `random_seed_manager.py`, and `environment_report.py`.
+- **Extended Dashboard (`dashboard/pages/6..10_*.py`)**: Real Bug Benchmark, Coverage Analysis, Muskit Comparison, ML Noise Filtering, and Reliability Threshold Analysis.

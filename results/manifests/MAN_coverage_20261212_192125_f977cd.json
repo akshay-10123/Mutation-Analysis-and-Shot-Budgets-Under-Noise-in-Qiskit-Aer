@@ -1,0 +1,41 @@
+{
+  "manifest_id": "MAN_coverage_20261212_192125_f977cd",
+  "experiment_type": "coverage",
+  "created_at_utc": "2026-12-12T19:21:25.619418+00:00",
+  "random_seed": 42,
+  "bug_id": null,
+  "parameters": {
+    "mode": "full",
+    "num_mutants": 12,
+    "shots_per_input": 1000
+  },
+  "environment": {
+    "captured_at_utc": "2026-12-12T19:21:25.698421+00:00",
+    "python_version": "3.11.9",
+    "python_executable": "C:\\Users\\HP\\OneDrive\\Desktop\\qc abl\\quantum-testing-framework\\.venv\\Scripts\\python.exe",
+    "os": "Windows",
+    "os_release": "10",
+    "os_platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_count": 4,
+    "packages": {
+      "qiskit": "2.6.3",
+      "qiskit_aer": "0.18.4",
+      "scipy": "1.17.1",
+      "numpy": "2.4.6",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2",
+      "plotly": "7.2.0",
+      "streamlit": "1.68.0",
+      "pytest": "9.2.0",
+      "PyYAML": "6.0.4"
+    }
+  },
+  "execution_settings": {},
+  "artifacts": [
+    "results/coverage_results.csv",
+    "C:\\Users\\HP\\OneDrive\\Desktop\\qc abl\\quantum-testing-framework\\results\\figures\\coverage_comparison.png"
+  ],
+  "notes": ""
+}

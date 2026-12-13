@@ -1,5 +1,6 @@
 """Tests for Qiskit Aer ideal/noisy simulation, noise models, and shot budget sweeps."""
 
+import pandas as pd
 import pytest
 from qiskit import QuantumCircuit
 
@@ -71,7 +72,67 @@ def test_shot_budget_execution_and_optimizer():
     assert not detail_df.empty
     assert all(0.0 <= v <= 1.0 for v in summary_df["detection_accuracy"])
 
-    opt = optimize_shot_budget(summary_df, target_reliability=0.75)
+    opt = optimize_shot_budget(summary_df, target_reliability=0.75, max_false_alarm_rate=0.20)
     assert opt.target_reliability == pytest.approx(0.75)
     if opt.target_met:
         assert opt.optimal_shots in (100, 500)
+
+
+def test_dual_threshold_and_ci_bound_shot_optimizer():
+    df = pd.DataFrame(
+        [
+            {
+                "shots": 100,
+                "detection_accuracy": 0.85,
+                "accuracy_ci_low": 0.78,
+                "accuracy_ci_high": 0.90,
+                "detection_rate": 0.86,
+                "detection_ci_low": 0.78,
+                "detection_ci_high": 0.92,
+                "false_positive_rate": 0.08,
+                "fpr_ci_low": 0.04,
+                "fpr_ci_high": 0.14,
+                "mean_execution_time_s": 0.01,
+            },
+            {
+                "shots": 1000,
+                "detection_accuracy": 0.94,
+                "accuracy_ci_low": 0.88,
+                "accuracy_ci_high": 0.97,
+                "detection_rate": 0.95,
+                "detection_ci_low": 0.89,
+                "detection_ci_high": 0.98,
+                "false_positive_rate": 0.03,
+                "fpr_ci_low": 0.01,
+                "fpr_ci_high": 0.07,
+                "mean_execution_time_s": 0.02,
+            },
+            {
+                "shots": 5000,
+                "detection_accuracy": 0.97,
+                "accuracy_ci_low": 0.94,
+                "accuracy_ci_high": 0.99,
+                "detection_rate": 0.98,
+                "detection_ci_low": 0.94,
+                "detection_ci_high": 0.99,
+                "false_positive_rate": 0.02,
+                "fpr_ci_low": 0.01,
+                "fpr_ci_high": 0.04,
+                "mean_execution_time_s": 0.03,
+            },
+        ]
+    )
+    # Point estimate satisfied at 1000
+    opt_pt = optimize_shot_budget(df, target_reliability=0.90, max_false_alarm_rate=0.05, require_ci_bounds=False)
+    assert opt_pt.target_met is True
+    assert opt_pt.optimal_shots == 1000
+
+    # Strict 95% CI bounds require 5000 (since at 1000: det_ci_low=0.89<0.90 and fpr_ci_high=0.07>0.05)
+    opt_ci = optimize_shot_budget(df, target_reliability=0.90, max_false_alarm_rate=0.05, require_ci_bounds=True)
+    assert opt_ci.target_met is True
+    assert opt_ci.optimal_shots == 5000
+
+    # Impossible target must honestly report target_met=False
+    opt_fail = optimize_shot_budget(df, target_reliability=0.995, max_false_alarm_rate=0.005, require_ci_bounds=True)
+    assert opt_fail.target_met is False
+    assert opt_fail.optimal_shots is None

@@ -61,8 +61,8 @@ def generate_markdown_report(
                 oe = int((grp["classification"] == "EQUIVALENT").sum())
                 oi = int((grp["classification"] == "INVALID").sum())
                 oden = (ot - oi) - oe
-                oscore = (ok / oden * 100.0) if oden > 0 else 0.0
-                lines.append(f"| {op} | {ot} | {ok} | {os_} | {oe} | {oscore:.2f} |")
+                oscore_str = f"{(ok / oden * 100.0):.2f}" if oden > 0 else "N/A"
+                lines.append(f"| {op} | {ot} | {ok} | {os_} | {oe} | {oscore_str} |")
             lines.append("")
 
     if shot_df is not None and not shot_df.empty:

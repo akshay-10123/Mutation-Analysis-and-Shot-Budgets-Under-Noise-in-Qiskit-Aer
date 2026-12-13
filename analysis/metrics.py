@@ -26,6 +26,10 @@ class ClassificationMetrics:
     false_negative_rate: float
     accuracy_ci_low: float
     accuracy_ci_high: float
+    recall_ci_low: float = 0.0
+    recall_ci_high: float = 0.0
+    fpr_ci_low: float = 0.0
+    fpr_ci_high: float = 0.0
 
     def to_dict(self) -> dict[str, float | int]:
         """Serialize metrics to a dictionary."""
@@ -116,6 +120,8 @@ def compute_classification_metrics(
     fpr = fp / float(fp + tn) if (fp + tn) > 0 else 0.0
     fnr = fn / float(fn + tp) if (fn + tp) > 0 else 0.0
     ci_low, ci_high = wilson_confidence_interval(tp + tn, total, confidence=confidence)
+    rec_low, rec_high = wilson_confidence_interval(tp, tp + fn, confidence=confidence)
+    fpr_low, fpr_high = wilson_confidence_interval(fp, fp + tn, confidence=confidence)
 
     return ClassificationMetrics(
         tp=int(tp),
@@ -130,4 +136,8 @@ def compute_classification_metrics(
         false_negative_rate=float(fnr),
         accuracy_ci_low=float(ci_low),
         accuracy_ci_high=float(ci_high),
+        recall_ci_low=float(rec_low),
+        recall_ci_high=float(rec_high),
+        fpr_ci_low=float(fpr_low),
+        fpr_ci_high=float(fpr_high),
     )

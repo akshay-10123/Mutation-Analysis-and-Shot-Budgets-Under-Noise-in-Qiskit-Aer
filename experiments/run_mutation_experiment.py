@@ -46,6 +46,7 @@ def run_mutation_experiment(
     )
     target_circuits = list(circuits) if circuits else list(SUPPORTED_CIRCUITS)
     operators = cfg["mutation_testing"].get("operators")
+    tele_basis = str(cfg["mutation_testing"].get("teleportation_mutation_basis", "X"))
     alpha = float(cfg["test_oracle"].get("significance_level", 0.05))
 
     engine = MutationEngine(seed=eff_seed)
@@ -56,8 +57,9 @@ def run_mutation_experiment(
     for c_idx, cname in enumerate(target_circuits):
         try:
             logger.info("Running mutation campaign for %s (mode=%s, mutants=%d, shots=%d, seed=%d)", cname, eff_mode, num_mutants, eff_shots, eff_seed)
-            qc = load_circuit(cname)
-            exp_dist = get_expected_distribution(cname)
+            c_kwargs = {"measurement_basis": tele_basis} if cname == "quantum_teleportation" else {}
+            qc = load_circuit(cname, **c_kwargs)
+            exp_dist = get_expected_distribution(cname, **c_kwargs)
             campaign = engine.run_campaign(
                 original_circuit=qc,
                 operators=operators,

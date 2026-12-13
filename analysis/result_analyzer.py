@@ -39,6 +39,7 @@ def summarize_mutation_dataframe(df: pd.DataFrame) -> dict[str, Any]:
         g_equ = int((grp["classification"] == "EQUIVALENT").sum())
         g_val = g_tot - g_inv
         g_den = g_val - g_equ
+        op_score = float((g_kil / g_den) * 100.0) if g_den > 0 else None
         rows.append(
             {
                 "operator": op,
@@ -48,7 +49,8 @@ def summarize_mutation_dataframe(df: pd.DataFrame) -> dict[str, Any]:
                 "survived": g_sur,
                 "invalid": g_inv,
                 "equivalent": g_equ,
-                "mutation_score": float((g_kil / g_den) * 100.0) if g_den > 0 else 0.0,
+                "mutation_score": op_score,
+                "mutation_score_display": f"{op_score:.2f}%" if op_score is not None else "N/A",
                 "mean_tvd": float(grp["tvd"].mean()),
             }
         )

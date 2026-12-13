@@ -1,6 +1,7 @@
 """Visualization suite for mutation, shot budget, and noise analysis."""
 
 from visualization.mutation_plots import (
+    compute_operator_score_rows,
     plotly_killed_vs_survived,
     plotly_mutation_score_by_operator,
     plotly_original_vs_mutated,
@@ -28,6 +29,7 @@ from visualization.shot_plots import (
 )
 
 __all__ = [
+    "compute_operator_score_rows",
     "plotly_accuracy_vs_shots_by_noise",
     "plotly_confusion_matrix",
     "plotly_ideal_vs_noisy_distribution",

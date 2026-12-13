@@ -9,6 +9,11 @@ from pathlib import Path
 
 from analysis.report_generator import generate_markdown_report
 from config_loader import get_logger, load_config, resolve_path
+from experiments.run_benchmark_experiment import run_benchmark_experiment
+from experiments.run_coverage_experiment import run_coverage_experiment
+from experiments.run_full_research import run_full_research
+from experiments.run_ml_experiment import run_ml_experiment
+from experiments.run_muskit_comparison import run_muskit_comparison
 from experiments.run_mutation_experiment import run_mutation_experiment
 from experiments.run_noise_experiment import run_noise_experiment
 from experiments.run_shot_experiment import run_shot_experiment
@@ -23,7 +28,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--experiment",
-        choices=["all", "mutation", "shot", "noise"],
+        choices=["all", "research", "mutation", "shot", "noise", "benchmark", "coverage", "muskit", "ml"],
         default="all",
         help="Which experimental suite to execute.",
     )
@@ -61,6 +66,10 @@ def main() -> None:
     circuits = [args.circuit] if args.circuit else None
     mut_df = shot_df = noise_df = None
 
+    if args.experiment == "research":
+        run_full_research(mode=args.mode, seed=args.seed)
+        return
+
     if args.experiment in ("all", "mutation"):
         mut_df = run_mutation_experiment(circuits=circuits, mode=args.mode, seed=args.seed)
 
@@ -69,6 +78,18 @@ def main() -> None:
 
     if args.experiment in ("all", "noise"):
         noise_df = run_noise_experiment(circuits=circuits, mode=args.mode, seed=args.seed)
+
+    if args.experiment == "benchmark":
+        run_benchmark_experiment(mode=args.mode, seed=args.seed)
+
+    if args.experiment == "coverage":
+        run_coverage_experiment(mode=args.mode, seed=args.seed)
+
+    if args.experiment == "muskit":
+        run_muskit_comparison(mode=args.mode, seed=args.seed)
+
+    if args.experiment == "ml":
+        run_ml_experiment(mode=args.mode, seed=args.seed)
 
     if args.experiment == "all":
         report_path = Path("docs/experiment_results.md")

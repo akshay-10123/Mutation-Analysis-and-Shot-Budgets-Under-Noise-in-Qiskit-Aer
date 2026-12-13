@@ -10,6 +10,7 @@ from analysis.metrics import (
     wilson_confidence_interval,
 )
 from analysis.report_generator import export_dataframe_csv, generate_markdown_report
+from analysis.statistical_tests import apply_multiple_testing_correction
 from database.db_manager import DatabaseManager, DuplicateExperimentError
 from test_generation.test_oracle import QuantumTestOracle
 
@@ -101,3 +102,29 @@ def test_database_crud_deduplication_and_export(tmp_path):
     md = generate_markdown_report(shot_df=None, output_path=tmp_path / "report.md")
     assert "Quantum Mutation Testing" in md
     assert (tmp_path / "report.md").exists()
+
+
+def test_multiple_testing_correction_methods_and_oracle_batch():
+    raw_p = [0.005, 0.02, 0.04, 0.50]
+
+    bonf = apply_multiple_testing_correction(raw_p, method="bonferroni", alpha=0.05)
+    assert bonf.adjusted_p_values == pytest.approx([0.02, 0.08, 0.16, 1.0])
+    assert bonf.rejected == [True, False, False, False]
+
+    holm = apply_multiple_testing_correction(raw_p, method="holm", alpha=0.05)
+    assert holm.adjusted_p_values == pytest.approx([0.02, 0.06, 0.08, 0.50])
+    assert holm.rejected == [True, False, False, False]
+
+    bh = apply_multiple_testing_correction(raw_p, method="benjamini-hochberg", alpha=0.05)
+    assert bh.adjusted_p_values == pytest.approx([0.02, 0.04, 0.05333333, 0.50], rel=1e-4)
+    assert bh.rejected == [True, True, False, False]
+
+    oracle = QuantumTestOracle(alpha=0.05, seed=42)
+    exp = {"00": 0.5, "11": 0.5}
+    r1 = oracle.evaluate_against_expected({"00": 490, "11": 510}, exp, seed=1)
+    r2 = oracle.evaluate_against_expected({"00": 100, "11": 900}, exp, seed=2)
+    assert r1.hypothesis_type == "goodness_of_fit"
+    corrected = oracle.apply_batch_correction([r1, r2], method="holm")
+    assert corrected[0].correction_method == "holm"
+    assert corrected[0].passed is True
+    assert corrected[1].passed is False

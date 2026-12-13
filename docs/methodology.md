@@ -91,3 +91,24 @@ For each shot budget $N$, repeated independent trials ($T$ seeds) evaluate both:
 - Equivalence checking for dynamic `if_test` circuits relies on high-shot noiseless sampling rather than symbolic density-matrix equivalence.
 - Symmetric single-qubit noise parameters simplify hardware calibration where gate errors vary per physical qubit and coupling pair.
 - All experiments run on classical Aer statevector/density-matrix simulation, restricting practical interactive exploration to small-to-medium qubit counts (2–5 qubits).
+
+---
+
+## 13. Upgraded Modules & Research Extensions
+
+### 13.1 Real-Bug & Student Program Benchmarks (`benchmarks/`)
+- **Bugs4Q Real-Bug Suite**: 20 real Qiskit bugs from `Z-928/Bugs4Q` preserved verbatim (`buggy.py` / `fixed.py`) with issue IDs, defect categories, and original Qiskit versions (`0.1.1` through `2.1.0`). Executed via `reproducibility/environment_manager.py` across both modern (`qiskit==2.6.3`) and isolated historical (`qiskit==0.45.3`, `qiskit-aer==0.13.3`) environments. Compatibility errors (`ImportError`, missing historical snippets) are recorded explicitly rather than skipped.
+- **10 Independent Student Programs**: `qrng`, `bell_measurement`, `ghz_generation`, `quantum_teleportation`, `deutsch_jozsa`, `bernstein_vazirani`, `grover_search`, `qft`, `swap_test`, and `variational_circuit`, each with explicit input domains, qubit mappings, and exact analytical/`Statevector` output specifications.
+
+### 13.2 Muskit Adapter & Quito-Style Coverage (`mutation_testing/`, `test_generation/coverage/`)
+- **Muskit Comparison**: `MuskitAdapter` replicates Muskit's 3 gate operators (`Add`, `Remove`, `Replace`) and selection rules on Qiskit `2.x` circuits after assessing legacy Python `3.8.10` / `qiskit==0.26.2` incompatibilities. Evaluated head-to-head against our 6-operator `MutationEngine` (`gate_deletion`, `gate_replacement`, `gate_insertion`, meaningful `gate_inversion`, `parameter_mutation`, `cnot_mutation`).
+- **Quito Coverage Criteria**: Implements Input Coverage (`IC`), Output Coverage (`OC`), Input-Output Coverage (`IOC`), Wrong Output Oracle (`WOO`), and Output Probability Oracle (`OPO`) natively in Python/SciPy without requiring R/`rpy2`.
+
+### 13.3 Multiple-Testing Correction & Dual-Threshold Shot Optimizer
+- `QuantumTestOracle` distinguishes `goodness_of_fit` from `two_sample` tests and applies Bonferroni, Holm-Bonferroni, or Benjamini-Hochberg p-value adjustments (`apply_batch_correction`).
+- Extended shot sweeps evaluate `[100, 250, 500, 1000, 2000, 5000, 10000, 15000, 20000]` shots and `optimize_shot_budget` enforces BOTH $\text{Detection Rate} \ge 90\%$ and $\text{False Alarm Rate (FPR)} \le 5\%$ (with optional strict Wilson 95% CI-bound verification).
+
+### 13.4 ML-Assisted Noise Classification (`ml_noise_filter/`)
+- Extracts 18 leakage-free observable distribution/circuit features (`TVD`, `L2`, Jensen-Shannon divergence, cosine similarity, entropy delta, support fraction, unexpected mass, $\log_{10}(\text{shots})$, raw statistical $p$-value, structural gate/depth diffs).
+- Generates balanced 4-regime datasets (`clean`, `noisy_clean`, `faulty_ideal`, `faulty_noisy`) with independent `is_faulty` and `is_noisy` labels and strict `GroupShuffleSplit` separation at `group_id` (circuit + mutant/control) level.
+- Benchmarks Logistic Regression, Random Forest, and Gradient Boosting against the statistical oracle without suppressing suspicious anomalies (`suppressed_without_review = False`).

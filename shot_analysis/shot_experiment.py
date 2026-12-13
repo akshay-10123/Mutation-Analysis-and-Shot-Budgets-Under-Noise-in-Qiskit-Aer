@@ -52,6 +52,11 @@ class ShotBudgetResult:
     tvd_ci_high: float
     shot_efficiency: float
     seed: int
+    detection_rate: float = 0.0
+    detection_ci_low: float = 0.0
+    detection_ci_high: float = 0.0
+    fpr_ci_low: float = 0.0
+    fpr_ci_high: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         """Convert result to dictionary."""
@@ -272,6 +277,11 @@ def run_shot_budget_experiment(
                 tvd_ci_high=tvd_high,
                 shot_efficiency=shot_efficiency(cls_metrics.accuracy, shots),
                 seed=default_seed,
+                detection_rate=cls_metrics.recall,
+                detection_ci_low=cls_metrics.recall_ci_low,
+                detection_ci_high=cls_metrics.recall_ci_high,
+                fpr_ci_low=cls_metrics.fpr_ci_low,
+                fpr_ci_high=cls_metrics.fpr_ci_high,
             ).to_dict()
         )
 

@@ -72,6 +72,13 @@ def test_quantum_teleportation_z_and_inverse_bases():
     assert bob_inv["0"] == pytest.approx(1.0)
     assert bob_inv["1"] == pytest.approx(0.0)
 
+    for basis in ("X", "Y"):
+        qc_b = build_quantum_teleportation(theta=theta, phi=phi, lam=lam, measurement_basis=basis)
+        sim_b = run_simulation(qc_b, shots=2000, noise_model="ideal", seed=42)
+        exp_b = teleport_expected(theta=theta, phi=phi, lam=lam, measurement_basis=basis)
+        res_b = oracle.evaluate_against_expected(sim_b.counts, exp_b, seed=42)
+        assert res_b.passed, f"Teleportation basis {basis} failed oracle: {res_b.explanation}"
+
 
 def test_qiskit_little_endian_bitstring_ordering():
     qc = QuantumCircuit(2, 2)

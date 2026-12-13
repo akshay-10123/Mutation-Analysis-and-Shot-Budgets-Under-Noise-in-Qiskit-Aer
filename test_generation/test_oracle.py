@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 from scipy import stats
 
+from analysis.statistical_tests import (
+    apply_multiple_testing_correction,
+    validate_test_assumptions,
+)
 from config_loader import load_config
 from test_generation.expected_results import align_counts, normalize_counts
 
@@ -28,6 +32,17 @@ class OracleResult:
     tvd_confidence_interval: tuple[float, float]
     total_shots: int
     explanation: str
+    raw_p_value: float | None = None
+    adjusted_p_value: float | None = None
+    correction_method: str = "none"
+    hypothesis_type: str = "goodness_of_fit"
+    assumptions_valid: bool = True
+
+    def __post_init__(self) -> None:
+        if self.raw_p_value is None:
+            self.raw_p_value = float(self.p_value)
+        if self.adjusted_p_value is None:
+            self.adjusted_p_value = float(self.p_value)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert the oracle result into a JSON-serializable dictionary."""
@@ -199,10 +214,10 @@ class QuantumTestOracle:
                 ),
             )
 
-        cochran_ok = bool(
-            np.all(expected_counts >= 1.0)
-            and np.mean(expected_counts >= self.min_expected_count_chi2) >= 0.8
+        assump = validate_test_assumptions(
+            expected_counts, min_expected_chi2=self.min_expected_count_chi2
         )
+        cochran_ok = bool(assump["cochran_satisfied"])
 
         if cochran_ok:
             stat_val, p_val = stats.chisquare(f_obs=obs_active, f_exp=expected_counts)
@@ -242,6 +257,11 @@ class QuantumTestOracle:
             tvd_confidence_interval=ci,
             total_shots=total_shots,
             explanation=explanation,
+            raw_p_value=p_float,
+            adjusted_p_value=p_float,
+            correction_method="none",
+            hypothesis_type="goodness_of_fit",
+            assumptions_valid=True,
         )
 
     def compare_executions(
@@ -317,10 +337,10 @@ class QuantumTestOracle:
         total_both = float(contingency.sum())
         expected_table = (row_sums @ col_sums) / total_both
 
-        cochran_ok = bool(
-            np.all(expected_table >= 1.0)
-            and np.mean(expected_table >= self.min_expected_count_chi2) >= 0.8
+        assump = validate_test_assumptions(
+            expected_table, min_expected_chi2=self.min_expected_count_chi2
         )
+        cochran_ok = bool(assump["cochran_satisfied"])
 
         if cochran_ok:
             stat_val, p_val, _, _ = stats.chi2_contingency(contingency)
@@ -364,4 +384,58 @@ class QuantumTestOracle:
             tvd_confidence_interval=ci,
             total_shots=n_cand,
             explanation=explanation,
+            raw_p_value=p_float,
+            adjusted_p_value=p_float,
+            correction_method="none",
+            hypothesis_type="two_sample",
+            assumptions_valid=True,
         )
+
+    def apply_batch_correction(
+        self,
+        results: Sequence[OracleResult],
+        method: str = "holm",
+        alpha: float | None = None,
+        enforce_tvd_threshold: bool = False,
+    ) -> list[OracleResult]:
+        """Apply multiple-testing p-value correction across a batch of OracleResults."""
+        if not results:
+            return []
+        eff_alpha = float(self.alpha if alpha is None else alpha)
+        raw_ps = [float(r.raw_p_value if r.raw_p_value is not None else r.p_value) for r in results]
+        mt = apply_multiple_testing_correction(raw_ps, method=method, alpha=eff_alpha)
+
+        updated: list[OracleResult] = []
+        for res, raw_p, adj_p, rejected in zip(
+            results, mt.raw_p_values, mt.adjusted_p_values, mt.rejected
+        ):
+            passed = not rejected
+            if enforce_tvd_threshold and res.tvd > self.tvd_threshold:
+                passed = False
+            status = "PASS" if passed else "FAIL"
+            updated.append(
+                OracleResult(
+                    status=status,
+                    passed=passed,
+                    observed_distribution=res.observed_distribution,
+                    expected_distribution=res.expected_distribution,
+                    tvd=res.tvd,
+                    test_name=res.test_name,
+                    statistic=res.statistic,
+                    p_value=adj_p,
+                    alpha=eff_alpha,
+                    tvd_confidence_interval=res.tvd_confidence_interval,
+                    total_shots=res.total_shots,
+                    explanation=(
+                        f"{status}: {res.test_name} ({res.hypothesis_type}) "
+                        f"raw_p={raw_p:.4g}, adj_p={adj_p:.4g} [{mt.method}, alpha={eff_alpha}], "
+                        f"TVD={res.tvd:.4f}."
+                    ),
+                    raw_p_value=raw_p,
+                    adjusted_p_value=adj_p,
+                    correction_method=mt.method,
+                    hypothesis_type=res.hypothesis_type,
+                    assumptions_valid=res.assumptions_valid,
+                )
+            )
+        return updated

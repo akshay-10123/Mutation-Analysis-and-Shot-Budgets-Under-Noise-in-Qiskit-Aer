@@ -46,6 +46,9 @@ class MutantEvaluation:
     explanation: str
     original_probabilities: dict[str, float]
     mutant_probabilities: dict[str, float]
+    raw_p_value: float | None = None
+    adjusted_p_value: float | None = None
+    correction_method: str = "none"
     oracle_result: OracleResult | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -174,6 +177,8 @@ def summarize_evaluations(
         op_survived = sum(1 for e in items if e.classification == "SURVIVED")
         op_equiv = sum(1 for e in items if e.classification == "EQUIVALENT")
         op_valid = op_total - op_invalid
+        op_denom = op_valid - op_equiv
+        op_score = compute_mutation_score(op_killed, op_valid, op_equiv) if op_denom > 0 else None
         operator_breakdown[op_name] = {
             "total": op_total,
             "valid": op_valid,
@@ -181,7 +186,9 @@ def summarize_evaluations(
             "survived": op_survived,
             "invalid": op_invalid,
             "equivalent": op_equiv,
-            "mutation_score": compute_mutation_score(op_killed, op_valid, op_equiv),
+            "eligible_killable": max(0, op_denom),
+            "mutation_score": op_score,
+            "mutation_score_display": f"{op_score:.2f}%" if op_score is not None else "N/A",
         }
 
     return MutationSummary(
@@ -207,6 +214,7 @@ def analyze_mutants(
     seed: int = 42,
     check_equivalence: bool = True,
     expected_distribution: dict[str, float] | None = None,
+    correction_method: str = "none",
 ) -> tuple[list[MutantEvaluation], MutationSummary]:
     """Execute original and mutated circuits under identical settings and classify mutants."""
     circuit_name = original_circuit.name or "unnamed"
@@ -303,18 +311,7 @@ def analyze_mutants(
                 seed=mut_seed,
             )
 
-        eq_method = "not_checked"
-        if not oracle_res.passed:
-            classification = "KILLED"
-        else:
-            classification = "SURVIVED"
-            if check_equivalence:
-                is_equiv, eq_method = verify_behavioral_equivalence(
-                    original_circuit, mutant.circuit, seed=mut_seed
-                )
-                if is_equiv:
-                    classification = "EQUIVALENT"
-
+        # Collect valid oracle executions first so multiple-testing correction can be applied across batch
         evaluations.append(
             MutantEvaluation(
                 mutant_id=mutant.mutant_id,
@@ -323,7 +320,7 @@ def analyze_mutants(
                 original_gate=mutant.record.original_gate,
                 mutated_gate=mutant.record.mutated_gate,
                 qubit_indices=mutant.record.qubit_indices,
-                classification=classification,
+                classification="PENDING",
                 shots=shots,
                 noise_model=noise_model,
                 noise_probability=float(noise_probability),
@@ -331,15 +328,54 @@ def analyze_mutants(
                 p_value=oracle_res.p_value,
                 test_name=oracle_res.test_name,
                 execution_time_s=mut_sim.execution_time_s,
-                equivalence_method=eq_method,
+                equivalence_method="not_checked",
                 explanation=oracle_res.explanation,
                 original_probabilities=orig_sim.probabilities,
                 mutant_probabilities=normalize_counts(
                     mut_sim.counts, num_bits=original_circuit.num_clbits
                 ),
+                raw_p_value=oracle_res.raw_p_value,
+                adjusted_p_value=oracle_res.adjusted_p_value,
+                correction_method=oracle_res.correction_method,
                 oracle_result=oracle_res,
             )
         )
+
+    # Apply multiple-testing correction across all valid oracle evaluations if requested
+    valid_eval_indices = [
+        i for i, ev in enumerate(evaluations) if ev.classification == "PENDING" and ev.oracle_result is not None
+    ]
+    if valid_eval_indices:
+        raw_results = [evaluations[i].oracle_result for i in valid_eval_indices if evaluations[i].oracle_result is not None]
+        if correction_method and correction_method.strip().lower() != "none":
+            corrected_results = oracle.apply_batch_correction(
+                raw_results, method=correction_method, alpha=oracle.alpha
+            )
+        else:
+            corrected_results = raw_results
+
+        mutant_by_id = {m.mutant_id: m for m in mutants}
+        for eval_idx, corr_res in zip(valid_eval_indices, corrected_results):
+            ev = evaluations[eval_idx]
+            ev.oracle_result = corr_res
+            ev.p_value = corr_res.p_value
+            ev.raw_p_value = corr_res.raw_p_value
+            ev.adjusted_p_value = corr_res.adjusted_p_value
+            ev.correction_method = corr_res.correction_method
+            ev.explanation = corr_res.explanation
+            if not corr_res.passed:
+                ev.classification = "KILLED"
+                ev.equivalence_method = "not_checked"
+            else:
+                ev.classification = "SURVIVED"
+                if check_equivalence:
+                    mut_obj = mutant_by_id[ev.mutant_id]
+                    is_equiv, eq_method = verify_behavioral_equivalence(
+                        original_circuit, mut_obj.circuit, seed=seed + eval_idx + 1
+                    )
+                    ev.equivalence_method = eq_method
+                    if is_equiv:
+                        ev.classification = "EQUIVALENT"
 
     summary = summarize_evaluations(circuit_name, evaluations)
     return evaluations, summary

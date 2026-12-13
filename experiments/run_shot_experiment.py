@@ -34,15 +34,20 @@ def run_shot_experiment(
     noise_model: str = "ideal",
     noise_probability: float = 0.0,
     seed: int | None = None,
+    shot_budgets: Sequence[int] | None = None,
 ) -> pd.DataFrame:
     """Execute shot budget sweeps across circuits and persist CSV/DB/figures."""
     cfg = load_config()
     eff_mode = mode or cfg["project"].get("mode", "quick")
     eff_seed = int(seed if seed is not None else cfg["project"].get("random_seed", 42))
     budgets = (
-        cfg["simulation"]["quick_shot_budgets"]
-        if eff_mode == "quick"
-        else cfg["simulation"]["available_shot_budgets"]
+        list(shot_budgets)
+        if shot_budgets is not None
+        else (
+            cfg["simulation"]["quick_shot_budgets"]
+            if eff_mode == "quick"
+            else cfg["simulation"]["available_shot_budgets"]
+        )
     )
     trials = int(
         cfg["shot_analysis"].get("quick_trials" if eff_mode == "quick" else "full_trials", 5)
@@ -78,15 +83,22 @@ def run_shot_experiment(
                 noise_probability=noise_probability,
                 seed=eff_seed + c_idx * 100,
             )
-            opt = optimize_shot_budget(s_df, target_reliability=target_rel)
-            logger.info("%s optimization: %s", cname, opt.explanation)
+            max_fpr = float(cfg["shot_analysis"].get("max_false_alarm_rate", 0.05))
+            opt = optimize_shot_budget(
+                s_df, target_reliability=target_rel, max_false_alarm_rate=max_fpr, require_ci_bounds=False
+            )
+            opt_ci = optimize_shot_budget(
+                s_df, target_reliability=target_rel, max_false_alarm_rate=max_fpr, require_ci_bounds=True
+            )
+            logger.info("%s optimization (point): %s", cname, opt.explanation)
+            logger.info("%s optimization (95%% CI): %s", cname, opt_ci.explanation)
             summary_frames.append(s_df)
 
             records = []
             for _, row in s_df.iterrows():
                 records.append(
                     {
-                        "experiment_id": f"SHOT_{cname}_{int(row['shots'])}_{noise_model}_{noise_probability}_{trials}_{eff_seed}",
+                        "experiment_id": f"SHOT_{cname}_{int(row['shots'])}_{noise_model}_{noise_probability}_{trials}_{eff_seed}_ext",
                         "experiment_type": "shot_analysis",
                         "circuit_name": cname,
                         "mutation_type": "all_operators",
@@ -103,7 +115,12 @@ def run_shot_experiment(
                         "statistical_results": {
                             "ci_low": float(row["accuracy_ci_low"]),
                             "ci_high": float(row["accuracy_ci_high"]),
+                            "detection_rate": float(row.get("detection_rate", row["recall"])),
+                            "detection_ci_low": float(row.get("detection_ci_low", 0.0)),
+                            "detection_ci_high": float(row.get("detection_ci_high", 0.0)),
                             "fpr": float(row["false_positive_rate"]),
+                            "fpr_ci_low": float(row.get("fpr_ci_low", 0.0)),
+                            "fpr_ci_high": float(row.get("fpr_ci_high", 0.0)),
                             "fnr": float(row["false_negative_rate"]),
                             "tp": int(row["tp"]),
                             "tn": int(row["tn"]),

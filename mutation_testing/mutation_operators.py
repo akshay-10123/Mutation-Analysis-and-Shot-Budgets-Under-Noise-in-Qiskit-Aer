@@ -22,6 +22,8 @@ from qiskit.circuit.library import (
     SdgGate,
     SGate,
     SwapGate,
+    SXdgGate,
+    SXGate,
     TdgGate,
     TGate,
     XGate,
@@ -276,28 +278,74 @@ def apply_gate_insertion(
     return mutated, record
 
 
+SELF_INVERSE_GATES = frozenset(
+    {"h", "x", "y", "z", "id", "cx", "cz", "cy", "swap", "ecr", "ccx"}
+)
+
+
+def _invert_gate_operation(op: Any) -> Any | None:
+    """Return a strictly distinct unitary inverse for non-self-inverse gates, else None.
+
+    Explicitly supports S <-> Sdg, T <-> Tdg, SX <-> SXdg, RX(theta) -> RX(-theta),
+    RY(theta) -> RY(-theta), RZ(theta) -> RZ(-theta), P(lam) -> P(-lam), and general
+    non-Hermitian parametric gates. Never inverts self-inverse gates (H, X, Y, Z, CX, ...).
+    """
+    name = op.name.lower()
+    if name in SELF_INVERSE_GATES:
+        return None
+
+    explicit_fixed: dict[str, Callable[[], Any]] = {
+        "s": SdgGate,
+        "sdg": SGate,
+        "t": TdgGate,
+        "tdg": TGate,
+        "sx": SXdgGate,
+        "sxdg": SXGate,
+    }
+    if name in explicit_fixed:
+        return explicit_fixed[name]()
+
+    params = [float(p) for p in getattr(op, "params", [])]
+    if name in {"rx", "ry", "rz", "p"} and len(params) == 1:
+        theta = params[0]
+        if abs(theta) <= 1e-12:
+            return None
+        rot_map = {"rx": RXGate, "ry": RYGate, "rz": RZGate, "p": PhaseGate}
+        return rot_map[name](-theta)
+
+    inv_op = op.inverse()
+    inv_params = [float(p) for p in getattr(inv_op, "params", [])]
+    if inv_op.name.lower() == name and len(params) == len(inv_params):
+        if all(abs(a - b) <= 1e-12 for a, b in zip(params, inv_params)):
+            return None
+    return inv_op
+
+
 def apply_gate_inversion(
     circuit: QuantumCircuit,
     rng: np.random.Generator,
     mutant_id: str,
 ) -> tuple[QuantumCircuit, MutationRecord]:
-    """Operator 4: Replace a gate with its unitary inverse (prefers non-Hermitian gates)."""
+    """Operator 4: Replace a non-self-inverse gate with its distinct unitary inverse."""
     mutable = _mutable_instruction_indices(circuit)
     if not mutable:
         raise ValueError("No mutable gates available for gate_inversion.")
 
-    non_hermitian = [
-        idx
-        for idx in mutable
-        if circuit.data[idx].operation.name not in {"h", "x", "y", "z", "cx", "cz", "cy", "swap"}
-    ]
-    candidates = non_hermitian if non_hermitian else mutable
-    target_idx = int(rng.choice(candidates))
+    eligible: list[tuple[int, Any]] = []
+    for idx in mutable:
+        inv_op = _invert_gate_operation(circuit.data[idx].operation)
+        if inv_op is not None:
+            eligible.append((idx, inv_op))
+
+    if not eligible:
+        raise ValueError(
+            f"Circuit '{circuit.name}' has no eligible non-self-inverse gates for gate_inversion."
+        )
+
+    target_idx, inv_op = eligible[int(rng.integers(0, len(eligible)))]
     target_inst = circuit.data[target_idx]
     qubits = _qubit_indices_for_instruction(circuit, target_inst)
-
     orig_op = target_inst.operation
-    inv_op = orig_op.inverse()
     new_data = [copy.deepcopy(inst) for inst in circuit.data]
     new_data[target_idx] = CircuitInstruction(inv_op, target_inst.qubits, target_inst.clbits)
     mutated = _rebuild_circuit_with_data(circuit, new_data, mutant_id)

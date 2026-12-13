@@ -120,9 +120,9 @@ def get_expected_distribution(
     if basis == "Z":
         p_bob_0 = math.cos(theta / 2.0) ** 2
     elif basis == "X":
-        p_bob_0 = 0.5 * (1.0 + math.sin(theta) * math.cos(phi))
+        p_bob_0 = 0.5 * (1.0 + math.sin(theta) * math.cos(phi + lam))
     elif basis == "Y":
-        p_bob_0 = 0.5 * (1.0 + math.sin(theta) * math.sin(phi))
+        p_bob_0 = 0.5 * (1.0 + math.sin(theta) * math.sin(phi + lam))
     elif basis == "INVERSE":
         p_bob_0 = 1.0
     else:

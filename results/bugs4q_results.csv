@@ -1,0 +1,67 @@
+bug_id,issue_id,original_qiskit_version,environment_used,compatibility_status,reproduction_status,buggy_returncode,fixed_returncode,buggy_defect_observed,fixed_behavior_observed,detected_legacy_apis,notes
+B4Q_01_14635,Qiskit#14635,2.0.2,modern,COMPATIBLE,REPRODUCED,0,0,Output: {'0000': 10000},Output: {'00 0000': 10000},,Buggy and fixed produce demonstrably different outputs.
+B4Q_02_14645,Qiskit#14645,2.1.0,modern,COMPATIBLE,REPRODUCED,0,0,"Output: {'0000': 258, '0010': 242}","Output: {'00 0010': 268, '00 0000': 232}",,Buggy and fixed produce demonstrably different outputs.
+B4Q_03_12801,Qiskit#12801,1.0.2,modern,COMPATIBLE,REPRODUCED,1,0,"qiskit.exceptions.MissingOptionalLibraryError: ""The 'pylatexenc' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install pylatexenc'.""",Executed cleanly (exit 0),,"Buggy raises defect (qiskit.exceptions.MissingOptionalLibraryError: ""The 'pylatexenc' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install pylatexenc'.""); fixed resolves cleanly."
+B4Q_04_11950,Qiskit#11950,0.45.2,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,Output: {'0000 0001': 1024},"Output: {'0000 0001': 507, '0000 0000': 517}","qiskit_execute, qiskit_root_aer, c_if",Buggy and fixed produce demonstrably different outputs.
+B4Q_05_10283,Qiskit#10283,0.24.1,modern,COMPATIBLE,NOT_REPRODUCED,0,0,No observable failure/output diff (exit 0),Exit 0,,Both scripts exited 0 with identical stdout; bug may already be fixed in 'modern' or manifest only in visual/non-printed attributes.
+B4Q_06_9514,Qiskit#9514,0.23.0,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,Output: {'0000': 1024},Output: {'000': 1024},"qiskit_root_aer, bind_parameters",Buggy and fixed produce demonstrably different outputs.
+B4Q_07_8918,Qiskit#8918,0.21.2,qiskit_0_45,COMPATIBLE,REPRODUCED,1,0,qiskit_aer.aererror.AerError: 'unknown instruction: Diagonal',"Operator([[ 1.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,
+            0.+0.j],
+          [ 0.+0.j,  1.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,  0.+0.j,
+            0.+0.j],
+          [ 0.+0.j,  0.+0.j, -1.-0.j,  0.+0.j,  0.",qiskit_root_aer,Buggy raises defect (qiskit_aer.aererror.AerError: 'unknown instruction: Diagonal'); fixed resolves cleanly.
+B4Q_08_7631,Qiskit#7631,0.19.1,qiskit_0_45,COMPATIBLE,NOT_REPRODUCED,0,0,No observable failure/output diff (exit 0),Exit 0,qiskit_root_aer,Both scripts exited 0 with identical stdout; bug may already be fixed in 'qiskit_0_45' or manifest only in visual/non-printed attributes.
+B4Q_09_7445,Qiskit#7445,0.19.1,qiskit_0_45,COMPATIBILITY_ERROR,COMPATIBILITY_ERROR,1,1,NameError: name 'QuantumCircuit' is not defined,NameError: name 'QuantumCircuit' is not defined,,Fixed version incompatible with 'qiskit_0_45': NameError: name 'QuantumCircuit' is not defined
+B4Q_10_6892,Qiskit#6892,0.19.0,modern,COMPATIBLE,REPRODUCED,0,0,"Output: ParameterView([ParameterVectorElement(θ[0]), ParameterVectorElement(θ[1]), ParameterVectorElement(θ[2]), ParameterVectorElement(θ[3]), ParameterVectorElement(θ[4]), ParameterVectorElement(θ[5]), ParameterVectorElement(θ[6]), ParameterVector","Output: ParameterView([Parameter(x), ParameterVectorElement(θ[0]), ParameterVectorElement(θ[1]), ParameterVectorElement(θ[2]), ParameterVectorElement(θ[3]), ParameterVectorElement(θ[4]), ParameterVectorElement(θ[5]), ParameterVectorElement(θ[6]), P",,Buggy and fixed produce demonstrably different outputs.
+B4Q_11_6571,Qiskit#6571,0.17.x,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,"Output: {'11 00': 257, '00 00': 246, '10 00': 251, '01 00': 270}","Output: {'00': 265, '01': 254, '10': 250, '11': 255}",qiskit_execute,Buggy and fixed produce demonstrably different outputs.
+B4Q_12_6540,Qiskit#6540,0.17.4,modern,COMPATIBLE,REPRODUCED,1,0,qiskit.circuit.exceptions.CircuitError: 'The circuit contains non-unitary operations and cannot be controlled. Note that no qiskit.circuit.Instruction objects may be in the circuit for this operation.',Executed cleanly (exit 0),,Buggy raises defect (qiskit.circuit.exceptions.CircuitError: 'The circuit contains non-unitary operations and cannot be controlled. Note that no qiskit.circuit.Instruction objects may be in the circuit for this operation.'); fixed resolves cleanly.
+B4Q_13_6255,Qiskit#6255,0.17.0,qiskit_0_45,COMPATIBLE,NOT_REPRODUCED,0,0,"q_0: ─────────────■──────
+     ┌───┐┌─────┐ │ ┌───┐
+q_1: ┤ H ├┤ Sdg ├─■─┤ H ├
+     └───┘└─────┘   └───┘
+ComposedOp([
+  OperatorMeasurement(1.0 * ZI
+  + 1j * YI),
+  CircuitStateFn(
+                           
+  q_0: ─────────────■──────
+    ","q_0: ─────────────■──────
+     ┌───┐┌─────┐ │ ┌───┐
+q_1: ┤ H ├┤ Sdg ├─■─┤ H ├
+     └───┘└─────┘   └───┘
+ComposedOp([
+  OperatorMeasurement(1.0 * ZI
+  + 1j * YI),
+  CircuitStateFn(
+                           
+  q_0: ─────────────■──────
+    ","qiskit_root_aer, qiskit_opflow",Both scripts exited 0 with identical stdout; bug may already be fixed in 'qiskit_0_45' or manifest only in visual/non-printed attributes.
+B4Q_14_5580,Qiskit#5580,0.16.1,qiskit_0_45,COMPATIBILITY_ERROR,COMPATIBILITY_ERROR,1,1,"qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'.""","qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'.""",,"Fixed script did not pass in 'qiskit_0_45': qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'."""
+B4Q_15_AER1,Aer#135,0.1.1,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,"Output: [1.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j
+ 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j
+ 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j 0.+0.j
+ 0.+0.j 0.+0.j]","Output: [0.70710678+0.j 0.        +0.j 0.        +0.j 0.        +0.j
+ 0.        +0.j 0.        +0.j 0.        +0.j 0.        +0.j
+ 0.        +0.j 0.        +0.j 0.        +0.j 0.        +0.j
+ 0.        +0.j 0.        +0.j 0.        +0.j 0.        +","qiskit_execute, basic_aer",Buggy and fixed produce demonstrably different outputs.
+B4Q_16_AER7,Aer#664,0.4.1,qiskit_0_45,COMPATIBILITY_ERROR,COMPATIBILITY_ERROR,1,1,TypeError: generate_aer_config() got multiple values for argument 'backend_options',TypeError: generate_aer_config() got multiple values for argument 'backend_options',"qiskit_execute, qiskit_root_aer",Fixed script did not pass in 'qiskit_0_45': TypeError: generate_aer_config() got multiple values for argument 'backend_options'
+B4Q_17_SO6_1,SO#63283443,0.19.6,qiskit_0_45,COMPATIBILITY_ERROR,COMPATIBILITY_ERROR,1,1,"qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'.""","qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'.""","qiskit_root_aer, assemble, qiskit_tools_old","Fixed script did not pass in 'qiskit_0_45': qiskit.exceptions.MissingOptionalLibraryError: ""The 'matplotlib' library is required to use 'MatplotlibDrawer'. You can install it with 'pip install matplotlib'."""
+B4Q_18_SO6_2,SO#62661255,0.19.x,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,"Output: {'00': 255, '11': 224, '01': 281, '10': 264}
+        ┌───┐      ░ ┌─┐   
+   q_0: ┤ H ├──■───░─┤M├───
+        ├───┤┌─┴─┐ ░ └╥┘┌─┐
+   q_1: ┤ H ├┤ X ├─░──╫─┤M├
+        └───┘└───┘ ░  ║ └╥┘
+meas: 2/══════════════╩══╩═
+                      0  1","Output: {'10': 488, '01': 536}
+        ┌───┐      ░ ┌─┐   
+   q_0: ┤ H ├──■───░─┤M├───
+        ├───┤┌─┴─┐ ░ └╥┘┌─┐
+   q_1: ┤ X ├┤ X ├─░──╫─┤M├
+        └───┘└───┘ ░  ║ └╥┘
+meas: 2/══════════════╩══╩═
+                      0  1",qiskit_root_aer,Buggy and fixed produce demonstrably different outputs.
+B4Q_19_SE_9,SE#8893,0.14.x,qiskit_0_45,COMPATIBLE,REPRODUCED,0,0,Output: Total count: {'011': 1000},Output: Total count: {'110': 1000},qiskit_execute,Buggy and fixed produce demonstrably different outputs.
+B4Q_20_SE2_1,SE#15966,0.16.x,qiskit_0_45,COMPATIBLE,REPRODUCED,1,0,AttributeError: 'QuantumCircuit' object has no attribute 'iden',"┌───┐
+q: ┤ I ├
+   └───┘",circuit_iden,Buggy raises defect (AttributeError: 'QuantumCircuit' object has no attribute 'iden'); fixed resolves cleanly.

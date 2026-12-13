@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Sequence
 
 import matplotlib
 matplotlib.use("Agg")
@@ -13,6 +13,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 from config_loader import resolve_path
+from mutation_testing.mutation_operators import SUPPORTED_OPERATORS
 
 
 def _ensure_fig_path(output_path: str | Path) -> Path:
@@ -79,29 +80,99 @@ def save_original_vs_mutated_plot(
     return target
 
 
-def plotly_mutation_score_by_operator(mutation_df: pd.DataFrame) -> go.Figure:
-    """Build an interactive Plotly bar chart of mutation score by mutation operator."""
-    if mutation_df.empty:
-        return go.Figure().update_layout(title="Mutation Score by Operator (No Data)")
+def compute_operator_score_rows(
+    mutation_df: pd.DataFrame,
+    operators: Sequence[str] | None = None,
+) -> list[dict[str, object]]:
+    """Compute per-operator mutation score rows, marking non-eligible operators as N/A."""
+    present_ops = set(mutation_df["operator"].astype(str).unique()) if not mutation_df.empty else set()
+    ordered_ops = list(operators) if operators is not None else list(SUPPORTED_OPERATORS)
+    for op in sorted(present_ops):
+        if op not in ordered_ops:
+            ordered_ops.append(op)
 
-    rows = []
-    for op, grp in mutation_df.groupby("operator"):
+    rows: list[dict[str, object]] = []
+    for op in ordered_ops:
+        grp = mutation_df[mutation_df["operator"] == op] if not mutation_df.empty else pd.DataFrame()
+        if grp.empty:
+            rows.append(
+                {
+                    "operator": op,
+                    "mutation_score": None,
+                    "display_value": 0.0,
+                    "label": "N/A",
+                    "killed": 0,
+                    "valid": 0,
+                    "equivalent": 0,
+                    "eligible": False,
+                }
+            )
+            continue
+
         valid = int((grp["classification"] != "INVALID").sum())
         killed = int((grp["classification"] == "KILLED").sum())
         equiv = int((grp["classification"] == "EQUIVALENT").sum())
         denom = valid - equiv
-        score = (killed / denom * 100.0) if denom > 0 else 0.0
-        rows.append({"operator": op, "mutation_score": score, "killed": killed, "valid": valid})
+        if denom <= 0:
+            rows.append(
+                {
+                    "operator": op,
+                    "mutation_score": None,
+                    "display_value": 0.0,
+                    "label": "N/A",
+                    "killed": killed,
+                    "valid": valid,
+                    "equivalent": equiv,
+                    "eligible": False,
+                }
+            )
+        else:
+            score = float((killed / denom) * 100.0)
+            rows.append(
+                {
+                    "operator": op,
+                    "mutation_score": score,
+                    "display_value": score,
+                    "label": f"{score:.1f}%",
+                    "killed": killed,
+                    "valid": valid,
+                    "equivalent": equiv,
+                    "eligible": True,
+                }
+            )
+    return rows
 
-    op_df = pd.DataFrame(rows).sort_values("mutation_score", ascending=False)
+
+def plotly_mutation_score_by_operator(
+    mutation_df: pd.DataFrame,
+    operators: Sequence[str] | None = None,
+) -> go.Figure:
+    """Build an interactive Plotly bar chart of mutation score by mutation operator."""
+    if mutation_df.empty:
+        return go.Figure().update_layout(title="Mutation Score by Operator (No Data)")
+
+    rows = compute_operator_score_rows(mutation_df, operators=operators)
+    op_df = pd.DataFrame(rows).sort_values(
+        by=["eligible", "display_value"],
+        ascending=[False, False],
+    )
+    colors = ["#22c55e" if elig else "#64748b" for elig in op_df["eligible"]]
+
     fig = go.Figure(
         data=[
             go.Bar(
                 x=op_df["operator"],
-                y=op_df["mutation_score"],
-                text=[f"{v:.1f}%" for v in op_df["mutation_score"]],
-                textposition="auto",
-                marker_color="#22c55e",
+                y=op_df["display_value"],
+                text=op_df["label"],
+                textposition="outside",
+                marker_color=colors,
+                customdata=op_df[["killed", "valid", "equivalent"]].to_numpy(),
+                hovertemplate=(
+                    "Operator: %{x}<br>"
+                    "Score: %{text}<br>"
+                    "Killed: %{customdata[0]} / Valid: %{customdata[1]} (Equiv: %{customdata[2]})"
+                    "<extra></extra>"
+                ),
             )
         ]
     )
@@ -109,7 +180,7 @@ def plotly_mutation_score_by_operator(mutation_df: pd.DataFrame) -> go.Figure:
         title="Mutation Score by Mutation Operator",
         xaxis_title="Mutation Operator",
         yaxis_title="Mutation Score (%)",
-        yaxis_range=[0, 108],
+        yaxis_range=[0, 114],
         template="plotly_dark",
     )
     return fig
@@ -118,22 +189,35 @@ def plotly_mutation_score_by_operator(mutation_df: pd.DataFrame) -> go.Figure:
 def save_mutation_score_by_operator_plot(
     mutation_df: pd.DataFrame,
     output_path: str | Path = "results/figures/mutation_score_by_operator.png",
+    operators: Sequence[str] | None = None,
 ) -> Path:
-    """Save a Matplotlib PNG showing mutation score (%) per mutation operator."""
+    """Save a Matplotlib PNG showing mutation score (%) per mutation operator (or N/A)."""
     target = _ensure_fig_path(output_path)
-    fig, ax = plt.subplots(figsize=(9, 4.8))
+    fig, ax = plt.subplots(figsize=(9.5, 5.0))
     if not mutation_df.empty:
-        ops: list[str] = []
-        scores: list[float] = []
-        for op, grp in mutation_df.groupby("operator"):
-            valid = int((grp["classification"] != "INVALID").sum())
-            killed = int((grp["classification"] == "KILLED").sum())
-            equiv = int((grp["classification"] == "EQUIVALENT").sum())
-            denom = valid - equiv
-            ops.append(str(op))
-            scores.append((killed / denom * 100.0) if denom > 0 else 0.0)
-        ax.bar(ops, scores, color="#2ca02c")
-        ax.set_ylim(0, 108)
+        rows = compute_operator_score_rows(mutation_df, operators=operators)
+        op_df = pd.DataFrame(rows).sort_values(
+            by=["eligible", "display_value"],
+            ascending=[False, False],
+        )
+        ops = op_df["operator"].tolist()
+        vals = op_df["display_value"].tolist()
+        labels = op_df["label"].tolist()
+        colors = ["#2ca02c" if elig else "#94a3b8" for elig in op_df["eligible"]]
+
+        bars = ax.bar(ops, vals, color=colors)
+        for bar, label, val in zip(bars, labels, vals):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                val + 2.0,
+                label,
+                ha="center",
+                va="bottom",
+                fontsize=9,
+                fontweight="bold" if label != "N/A" else "normal",
+                color="#111827" if label != "N/A" else "#475569",
+            )
+        ax.set_ylim(0, 115)
         ax.tick_params(axis="x", rotation=20)
     ax.set_xlabel("Mutation Operator")
     ax.set_ylabel("Mutation Score (%)")

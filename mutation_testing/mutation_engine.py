@@ -50,6 +50,7 @@ class MutationEngine:
         seed: int | None = None,
         check_equivalence: bool = True,
         expected_distribution: dict[str, float] | None = None,
+        correction_method: str = "none",
     ) -> MutationCampaignResult:
         """Generate mutants and evaluate all of them against the original circuit."""
         cfg = load_config()
@@ -75,6 +76,7 @@ class MutationEngine:
             seed=eff_seed,
             check_equivalence=check_equivalence,
             expected_distribution=expected_distribution,
+            correction_method=correction_method,
         )
 
         return MutationCampaignResult(

@@ -65,7 +65,10 @@ def _format_param_sig(param: Any) -> str:
     if isinstance(param, QuantumCircuit):
         return f"sub[{_circuit_fingerprint(param)}]"
     try:
-        return f"{round(float(param), 8)}"
+        val = round(float(param), 8)
+        if val == 0.0:
+            val = 0.0
+        return f"{val:.8f}"
     except (TypeError, ValueError):
         return repr(param)
 
@@ -129,12 +132,7 @@ class MutantGenerator:
 
         mutants: list[Mutant] = []
         seen_signatures: set[str] = set()
-        if deduplicate:
-            # Keep track of original signature only to avoid generating no-op duplicates
-            # except when self-inverse operators explicitly yield equivalent code.
-            orig_sig = _circuit_fingerprint(original_circuit)
-        else:
-            orig_sig = ""
+        orig_sig = _circuit_fingerprint(original_circuit)
 
         attempts = 0
         seq = 1
@@ -160,9 +158,10 @@ class MutantGenerator:
 
             is_valid, err_msg = validate_mutated_circuit(original_circuit, mut_circ)
             sig = _circuit_fingerprint(mut_circ)
-            if deduplicate and sig in seen_signatures:
+            if sig == orig_sig:
+                logger.debug("Skipping unchanged circuit produced by %s", op_name)
                 continue
-            if deduplicate and sig == orig_sig and op_name != "gate_inversion":
+            if deduplicate and sig in seen_signatures:
                 continue
 
             unique_id = f"{temp_id}_{sig[:6]}"

@@ -35,6 +35,18 @@ st.caption("Generate faulty quantum circuit mutants, execute via Qiskit Aer, and
 
 with st.sidebar:
     circuit_name = st.selectbox("Target Circuit", options=list(SUPPORTED_CIRCUITS))
+    circuit_kwargs = {}
+    if circuit_name == "quantum_teleportation":
+        default_basis = str(cfg["mutation_testing"].get("teleportation_mutation_basis", "X"))
+        basis_options = ["X", "INVERSE", "Y", "Z"]
+        basis_idx = basis_options.index(default_basis) if default_basis in basis_options else 0
+        tele_basis = st.selectbox(
+            "Teleportation Measurement Basis",
+            options=basis_options,
+            index=basis_idx,
+            help="Phase-sensitive bases (X, Y, INVERSE) expose rotation and phase inversions.",
+        )
+        circuit_kwargs["measurement_basis"] = tele_basis
     selected_ops = st.multiselect(
         "Mutation Operators",
         options=list(SUPPORTED_OPERATORS),
@@ -66,8 +78,8 @@ if st.button("Generate Mutants & Run Mutation Testing", type="primary"):
         st.error("Select at least one mutation operator.")
     else:
         with st.spinner("Generating mutants and running Qiskit Aer evaluations..."):
-            qc = load_circuit(circuit_name)
-            exp_dist = get_expected_distribution(circuit_name)
+            qc = load_circuit(circuit_name, **circuit_kwargs)
+            exp_dist = get_expected_distribution(circuit_name, **circuit_kwargs)
             engine = MutationEngine(seed=int(seed))
             campaign = engine.run_campaign(
                 original_circuit=qc,
@@ -83,6 +95,7 @@ if st.button("Generate Mutants & Run Mutation Testing", type="primary"):
             )
             st.session_state["last_mutation_campaign"] = campaign
             st.session_state["last_original_circuit"] = qc
+            st.session_state["last_mutation_ops"] = list(selected_ops)
 
             if save_to_db:
                 records = []
@@ -127,9 +140,13 @@ if campaign is not None:
     m6.metric("Mutation Score", f"{s.mutation_score:.2f}%")
 
     eval_df = pd.DataFrame([ev.to_dict() for ev in campaign.evaluations])
+    plot_ops = st.session_state.get("last_mutation_ops")
     c_left, c_right = st.columns(2)
     with c_left:
-        st.plotly_chart(plotly_mutation_score_by_operator(eval_df), use_container_width=True)
+        st.plotly_chart(
+            plotly_mutation_score_by_operator(eval_df, operators=plot_ops),
+            use_container_width=True,
+        )
     with c_right:
         st.plotly_chart(plotly_killed_vs_survived(eval_df), use_container_width=True)
 

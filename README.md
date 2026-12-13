@@ -108,8 +108,8 @@ quantum-testing-framework/
 ## 6. Technology Stack
 
 - **Python**: 3.11.9
-- **Quantum Computing**: `qiskit==2.6.3`, `qiskit-aer==0.18.4`
-- **Data & Statistics**: `numpy==2.4.6`, `pandas==3.1.2`, `scipy==1.17.1`, `PyYAML==6.0.4`
+- **Quantum Computing**: `qiskit==2.6.3`, `qiskit-aer==0.18.4` (plus isolated `qiskit==0.45.3` env in `reproducibility/envs/` for historical Bugs4Q reproduction)
+- **Data, ML & Statistics**: `numpy==2.4.6`, `pandas==3.1.2`, `scipy==1.17.1`, `scikit-learn==1.9.1`, `PyYAML==6.0.4`
 - **Visualization & Dashboard**: `matplotlib==3.11.2`, `plotly==7.2.0`, `streamlit==1.68.0`
 - **Storage**: SQLite (`sqlite3`) + CSV
 - **Testing**: `pytest==9.2.0`
@@ -143,9 +143,16 @@ pip install -r requirements.txt
 Run all three experimental suites (`mutation`, `shot`, `noise`) in quick laptop mode or full research mode:
 
 ```powershell
-# Windows (with .venv activated)
+# Unified pipeline (quick mode or full research mode)
 python main.py --experiment all --mode quick
-python main.py --experiment all --mode full
+python main.py --experiment research --mode quick
+
+# Extended benchmark, coverage, Muskit, and ML experiments
+python experiments/run_benchmark_experiment.py --mode quick
+python experiments/run_coverage_experiment.py --mode full
+python experiments/run_muskit_comparison.py --mode quick
+python experiments/run_ml_experiment.py --mode quick
+python experiments/run_full_research.py --mode quick
 ```
 
 ```bash

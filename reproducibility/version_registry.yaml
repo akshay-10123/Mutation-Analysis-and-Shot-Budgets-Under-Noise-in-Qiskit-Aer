@@ -1,0 +1,50 @@
+version_registry:
+  primary_environment:
+    name: "qtf-modern"
+    python: "3.11.9"
+    packages:
+      qiskit: "2.6.3"
+      qiskit-aer: "0.18.4"
+      numpy: "2.4.6"
+      pandas: "3.1.2"
+      scipy: "1.17.1"
+      scikit-learn: "1.9.1"
+      matplotlib: "3.11.2"
+      plotly: "7.2.0"
+      streamlit: "1.68.0"
+      pytest: "9.2.0"
+      PyYAML: "6.0.4"
+
+  historical_environments:
+    qiskit_0_45:
+      name: "bugs4q-legacy-0.45"
+      python_recommended: "3.11"
+      packages:
+        qiskit: "0.45.3"
+        qiskit-aer: "0.13.3"
+        numpy: "<2.0"
+      notes: "Supports legacy Qiskit Terra 0.x APIs (execute, Aer, c_if, bind_parameters, BasicAer)."
+    qiskit_1_0:
+      name: "bugs4q-transition-1.0"
+      python_recommended: "3.11"
+      packages:
+        qiskit: "1.0.2"
+        qiskit-aer: "0.14.2"
+      notes: "Supports Qiskit 1.0 transition bugs prior to 2.0 removals."
+    muskit_legacy:
+      name: "muskit-reference"
+      python_recommended: "3.8.10"
+      packages:
+        qiskit: "0.26.2"
+        qiskit-terra: "0.17.4"
+        qiskit-aer: "0.8.2"
+        qiskit-aqua: "0.9.1"
+        qiskit-ignis: "0.6.0"
+      notes: "Legacy Simula-COMPLEX/muskit conda pin (incompatible with Python 3.11 / Qiskit 2.6.3)."
+    quito_legacy:
+      name: "quito-reference"
+      python_recommended: "3.9"
+      packages:
+        qiskit: "0.x"
+        rpy2: "required (with external R)"
+      notes: "Legacy Simula-COMPLEX/quito requires external R + rpy2 + Qiskit 0.x execute()."
